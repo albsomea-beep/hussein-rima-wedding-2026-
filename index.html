@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>دعوة زفاف - حسين & ريما</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700;900&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+
+<!-- Libraries for 3D graphics & Confetti -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+:root {
+  --bg-main:       #faf4ee;
+  --bg-card:       rgba(255, 255, 255, 0.45);
+  --gold-primary:  #c5a059;
+  --gold-light:    #f3e5c8;
+  --gold-dark:     #9a7834;
+  --rose-accent:   #e8a5a5;
+  --text-dark:     #2a221b;
+  --text-muted:    #6e6358;
+  --border-gold:   rgba(255, 255, 255, 0.85);
+  --wax-burgundy:  #701925;
+  --radius-card:   24px;
+  --font-title:    'Amiri', serif;
+  --font-body:     'Tajawal', sans-serif;
+  --font-accent:   'Aref Ruqaa', serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--bg-main);
+  color: var(--text-dark);
+  font-family: var(--font-body);
+  line-height: 1.8;
+  position: relative;
+  overflow-x: hidden;
+}
+body.locked { overflow: hidden; height: 100vh; }
+
+/* 3D WebGL Canvas Background */
+#canvas-3d {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* 2D Fallback Decorative Rose Gradient Pattern */
+.bg-rose-pattern {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: 
+    radial-gradient(circle at 15% 15%, rgba(232, 165, 165, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(197, 160, 89, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(255, 245, 240, 0.4) 0%, transparent 75%);
+}
+
+/* 3D Glass Ornament SVG Corners */
+.corner-ornament {
+  position: fixed;
+  width: 60px; height: 60px;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 1;
+  filter: drop-shadow(0 4px 6px rgba(197, 160, 89, 0.2));
+  transition: transform 0.5s ease;
+}
+.corner-top-left { top: 15px; left: 15px; }
+.corner-top-right { top: 15px; right: 15px; transform: scaleX(-1); }
+.corner-bottom-left { bottom: 15px; left: 15px; transform: scaleY(-1); }
+.corner-bottom-right { bottom: 15px; right: 15px; transform: scale(-1); }
+
+/* Audio Video Background (Sound engine) */
+#bg-video { display: none; }
+
+/* =========================================================
+   3D UNLOCK SCREEN / ENVELOPE (تجربة الظرف ثلاثية الأبعاد)
+   ========================================================= */
+#unlock-screen {
+  position: fixed; inset: 0; z-index: 999;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at center, #fefbfc 0%, #f4e9e2 100%);
+  perspective: 1200px;
+  transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1), visibility 1.2s;
+  padding: 20px;
+}
+#unlock-screen.opened { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.env-3d-scene {
+  width: 100%;
+  max-width: 360px;
+  height: 500px;
+  position: relative;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: pointer;
+}
+
+/* Envelope Container 3D */
+.envelope-3d {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  border-radius: 24px;
+  box-shadow: 
+    0 35px 70px rgba(112, 25, 37, 0.14),
+    0 15px 30px rgba(197, 160, 89, 0.12);
+}
+
+/* Envelope Backing */
+.env-back {
+  position: absolute; inset: 0;
+  background: linear-gradient(145deg, #ffffff, #f7ebe1);
+  border-radius: 24px;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  z-index: 1;
+}
+
+/* Floating Letter Inside Envelope */
+.env-letter-3d {
+  position: absolute;
+  top: 15px;
+  left: 6%;
+  width: 88%;
+  height: 440px;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  border: 1.5px solid var(--gold-primary);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 25px 20px;
+  text-align: center;
+  transform-style: preserve-3d;
+  transition: transform 1.2s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.8s ease;
+  z-index: 2;
+  opacity: 0;
+  transform: translateY(60px) scale(0.92);
+}
+
+.env-3d-scene.opening .env-letter-3d {
+  opacity: 1;
+  transform: translateY(-130px) translateZ(60px) scale(1.04);
+  z-index: 8;
+}
+
+/* Envelope Front Pocket (Lower Cover) */
+.env-front-pocket {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 320px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 239, 230, 0.96) 100%);
+  backdrop-filter: blur(14px);
+  border-radius: 0 0 24px 24px;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-top: none;
+  clip-path: polygon(0 50px, 50% 0, 100% 50px, 100% 100%, 0 100%);
+  z-index: 4;
+  box-shadow: 0 -5px 15px rgba(0,0,0,0.03);
+}
+
+/* 3D Top Flap of Envelope */
+.env-flap-3d {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 220px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(246, 234, 224, 0.92) 100%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition: transform 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 5;
+  filter: drop-shadow(0 6px 12px rgba(0,0,0,0.08));
+}
+
+.env-3d-scene.opening .env-flap-3d {
+  transform: rotateX(-180deg);
+  z-index: 1;
+}
+
+/* 3D Wax Seal Positioned Right at Sealing V-Tip */
+.wax-seal-container {
+  position: absolute;
+  top: 175px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.8s ease;
+}
+
+.env-3d-scene.opening .wax-seal-container {
+  transform: translateX(-50%) scale(1.4) translateZ(80px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wax-seal-3d {
+  width: 90px; height: 90px;
+  background: radial-gradient(circle at 35% 30%, #b32d3f 0%, var(--wax-burgundy) 65%, #3d070f 100%);
+  border-radius: 50%;
+  box-shadow: 
+    0 15px 35px rgba(112, 25, 37, 0.45),
+    inset 0 4px 8px rgba(255, 255, 255, 0.4),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.6);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transform: translateZ(35px);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  animation: sealPulse3D 2.5s infinite ease-in-out;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+}
+
+@keyframes sealPulse3D {
+  0%, 100% { transform: translateZ(35px) scale(1); box-shadow: 0 15px 35px rgba(112, 25, 37, 0.45); }
+  50% { transform: translateZ(45px) scale(1.08); box-shadow: 0 22px 45px rgba(112, 25, 37, 0.6); }
+}
+
+.wax-seal-inner-3d {
+  width: 70px; height: 70px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(243, 229, 200, 0.75);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #f3e5c8;
+  font-family: var(--font-title);
+  font-weight: bold;
+  font-size: 1.2rem;
+  text-shadow: 1px 2px 4px rgba(0,0,0,0.7);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
+}
+
+.env-names-preview {
+  font-family: var(--font-title);
+  font-size: 2.5rem;
+  color: var(--text-dark);
+  margin: 12px 0 4px 0;
+  text-shadow: 0 2px 10px rgba(197, 160, 89, 0.2);
+}
+
+/* =========================================================
+   MAIN APP & 3D TILT GLASS CARDS
+   ========================================================= */
+#main-site {
+  opacity: 0;
+  transform: translateY(40px) scale(0.96);
+  transition: all 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 2;
+  position: relative;
+  perspective: 1200px;
+}
+#main-site.active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.container {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 30px 18px 80px 18px;
+}
+
+/* Stable Glassmorphism Cards - Stationary & Elegant */
+.card-3d {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: var(--radius-card);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 
+    0 20px 45px rgba(0, 0, 0, 0.03),
+    inset 0 0 25px rgba(255, 255, 255, 0.7);
+  padding: 28px 22px;
+  margin-bottom: 28px;
+  text-align: center;
+  position: relative;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+  overflow: hidden;
+  transform: none !important;
+}
+
+.card-3d:hover {
+  border-color: rgba(255, 255, 255, 0.98);
+  box-shadow: 
+    0 25px 50px rgba(197, 160, 89, 0.15),
+    inset 0 0 35px rgba(255, 255, 255, 0.9);
+}
+
+.layer-3d {
+  position: relative;
+}
+
+.hero-subtitle {
+  font-size: 0.9rem;
+  color: var(--gold-dark);
+  letter-spacing: 3px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.hero-title {
+  font-family: var(--font-title);
+  font-size: 3.2rem;
+  color: var(--text-dark);
+  font-weight: 700;
+  line-height: 1.15;
+  background: linear-gradient(135deg, #2c2520 0%, #9a7834 50%, #2c2520 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* HTML5 Canvas Silver-Grey Scratch Card (لون سكني كشط حقيقي) */
+.scratch-card-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  height: 100px;
+  margin: 18px auto;
+  border-radius: 22px;
+  border: 1.5px solid rgba(197, 160, 89, 0.4);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.scratch-under-content {
+  position: absolute; inset: 0;
+  background: rgba(255, 255, 255, 0.95);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 12px;
+  border-radius: 22px;
+  z-index: 1;
+}
+
+.revealed-date {
+  font-family: var(--font-title);
+  font-size: 1.55rem;
+  font-weight: bold;
+  color: var(--text-dark);
+  line-height: 1.2;
+}
+
+.revealed-time {
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: var(--gold-dark);
+  margin-top: 4px;
+}
+
+#scratchCanvas {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  z-index: 2;
+  border-radius: 22px;
+  cursor: grab;
+  transition: opacity 0.6s ease;
+}
+#scratchCanvas:active { cursor: grabbing; }
+
+.hero-date-badge {
+  display: inline-block;
+  background: linear-gradient(135deg, rgba(197, 160, 89, 0.15), rgba(243, 229, 200, 0.3));
+  border: 1px solid var(--gold-primary);
+  padding: 6px 20px;
+  border-radius: 30px;
+  font-size: 1.1rem;
+  color: var(--gold-dark);
+  font-weight: 700;
+  margin-top: 14px;
+  box-shadow: 0 4px 12px rgba(197, 160, 89, 0.15);
+}
+
+.quran-verse {
+  font-family: var(--font-title);
+  font-size: 1.15rem;
+  color: var(--text-muted);
+  line-height: 2.1;
+  margin: 18px 0 5px 0;
+  padding: 0 5px;
+}
+
+/* =========================================================
+   3D FOLDABLE INVITATION CARD (البطاقة المطوية ثلاثية الأبعاد)
+   ========================================================= */
+.foldable-card-container {
+  perspective: 1200px;
+  width: 100%;
+  max-width: 320px;
+  height: 220px;
+  margin: 22px auto 22px auto;
+  position: relative;
+}
+
+.foldable-card-3d {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  border-radius: 18px;
+}
+
+.card-inside-3d {
+  position: absolute; inset: 0;
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 18px;
+  padding: 22px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.8), 0 10px 25px rgba(0,0,0,0.04);
+  transform-style: preserve-3d;
+}
+
+.card-cover-3d {
+  position: absolute; top: 0; right: 0; width: 100%; height: 100%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 248, 242, 0.8) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 18px;
+  transform-origin: right;
+  transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: -8px 8px 25px rgba(0,0,0,0.06);
+  backface-visibility: hidden;
+  z-index: 2;
+  transform-style: preserve-3d;
+}
+
+.foldable-card-3d.open .card-cover-3d {
+  transform: rotateY(-155deg);
+}
+
+.btn-card-action {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  color: var(--gold-dark);
+  padding: 10px 20px; border-radius: 25px;
+  font-size: 0.9rem; font-weight: bold;
+  cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  margin: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+.btn-card-action:hover {
+  background: var(--gold-primary);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(197, 160, 89, 0.3);
+}
+
+/* =========================================================
+   3D COUNTDOWN TIMER
+   ========================================================= */
+.card-title-3d {
+  font-family: var(--font-title);
+  font-size: 1.8rem;
+  color: var(--gold-dark);
+  margin-bottom: 20px;
+  position: relative;
+  display: inline-block;
+}
+.card-title-3d::after {
+  content: '';
+  position: absolute;
+  bottom: -6px; left: 20%; right: 20%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-primary), transparent);
+}
+
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  direction: ltr;
+  transform-style: preserve-3d;
+}
+
+.count-cell-3d {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  padding: 14px 6px;
+  border-radius: 16px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.03);
+  transition: background 0.3s ease;
+}
+.count-cell-3d:hover { background: rgba(255, 255, 255, 0.85); }
+
+.count-num {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--text-dark);
+  font-family: 'Cairo', sans-serif;
+}
+.count-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* =========================================================
+   LIVE VISITOR COUNTER CARD
+   ========================================================= */
+.visitors-counter-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.visitors-ring-wrap {
+  position: relative;
+  width: 160px; height: 160px;
+}
+.visitors-ring-svg {
+  width: 160px; height: 160px;
+  transform: rotate(-90deg);
+}
+.visitors-ring-bg {
+  fill: none;
+  stroke: rgba(197,160,89,0.15);
+  stroke-width: 10;
+}
+.visitors-ring-fill {
+  fill: none;
+  stroke: url(#counterGrad);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 408;
+  stroke-dashoffset: 408;
+  transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+.visitors-ring-inner {
+  position: absolute;
+  inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 2px;
+}
+.visitors-big-num {
+  font-family: 'Cairo', sans-serif;
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: var(--text-dark);
+  line-height: 1;
+  transition: all 0.5s ease;
+}
+.visitors-big-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.visitors-stats-row {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.visitors-stat-box {
+  background: rgba(255,255,255,0.6);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255,255,255,0.9);
+  border-radius: 16px;
+  padding: 12px 20px;
+  text-align: center;
+  min-width: 90px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+  transition: transform 0.3s ease;
+}
+.visitors-stat-box:hover { transform: translateY(-3px); }
+.visitors-stat-num {
+  font-family: 'Cairo', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--gold-dark);
+  transition: all 0.5s ease;
+}
+.visitors-stat-lbl {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-top: 2px;
+}
+.visitors-live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #27a462;
+  font-weight: 700;
+}
+.live-pulse {
+  width: 8px; height: 8px;
+  background: #27a462;
+  border-radius: 50%;
+  animation: livePulse 1.5s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(39,164,98,0.6); }
+  50% { transform: scale(1.3); opacity: 0.8; box-shadow: 0 0 0 6px rgba(39,164,98,0); }
+}
+.counter-num-animate {
+  animation: counterPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes counterPop {
+  0% { transform: scale(0.8); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* =========================================================
+   DUAL ATTENDANCE COUNTER — PREMIUM DESIGN
+   ========================================================= */
+.attendance-card-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+}
+.attendance-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0;
+}
+.attendance-divider::before,
+.attendance-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(197,160,89,0.4), transparent);
+}
+.attendance-divider-icon {
+  font-size: 1rem;
+  color: var(--gold-primary);
+  font-weight: bold;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+}
+
+/* Each side panel */
+.attendance-panel {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.attendance-panel:hover {
+  transform: translateY(-3px);
+}
+.attendance-panel.yes-panel {
+  background: linear-gradient(135deg, rgba(39,164,98,0.08), rgba(26,110,65,0.05));
+  border: 1.5px solid rgba(39,164,98,0.25);
+  box-shadow: 0 6px 24px rgba(39,164,98,0.08), inset 0 1px 0 rgba(255,255,255,0.8);
+}
+.attendance-panel.no-panel {
+  background: linear-gradient(135deg, rgba(192,57,43,0.07), rgba(112,25,37,0.04));
+  border: 1.5px solid rgba(192,57,43,0.2);
+  box-shadow: 0 6px 24px rgba(112,25,37,0.07), inset 0 1px 0 rgba(255,255,255,0.8);
+}
+.attendance-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 22px 22px 0 0;
+}
+.yes-panel::before { background: linear-gradient(90deg, #27a462, #1a6e41); }
+.no-panel::before  { background: linear-gradient(90deg, #c0392b, #701925); }
+
+/* Ring inside panel */
+.panel-ring-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 100px; height: 100px;
+}
+.panel-ring-svg {
+  width: 100px; height: 100px;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.1));
+}
+.panel-ring-bg   { fill: none; stroke-width: 9; }
+.panel-ring-fill {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 283;
+  stroke-dashoffset: 283;
+  transition: stroke-dashoffset 1.4s cubic-bezier(0.4,0,0.2,1);
+}
+.panel-ring-inner {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 1px;
+}
+.panel-emoji { font-size: 1.4rem; line-height: 1; }
+.panel-big-num {
+  font-family: 'Cairo', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1;
+  transition: all 0.5s ease;
+}
+.panel-num-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  opacity: 0.7;
+}
+
+/* Text info beside ring */
+.panel-info { flex: 1; text-align: right; }
+.panel-title {
+  font-family: var(--font-title);
+  font-size: 1.25rem;
+  font-weight: bold;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+.yes-panel .panel-title { color: #1a6e41; }
+.no-panel  .panel-title { color: #701925; }
+.panel-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.panel-group-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 30px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.yes-panel .panel-group-badge {
+  background: rgba(39,164,98,0.12);
+  color: #1a6e41;
+  border: 1px solid rgba(39,164,98,0.3);
+}
+.no-panel .panel-group-badge {
+  background: rgba(112,25,37,0.09);
+  color: #701925;
+  border: 1px solid rgba(112,25,37,0.25);
+}
+.panel-group-num {
+  font-family: 'Cairo', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 900;
+  transition: all 0.5s ease;
+}
+
+/* =========================================================
+   PROGRAM TIMELINE
+   ========================================================= */
+.timeline { display: flex; flex-direction: column; gap: 14px; text-align: right; }
+.timeline-item-3d {
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 14px 18px;
+  border-radius: 16px;
+  border-right: 4px solid var(--gold-primary);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.02);
+  transition: background 0.3s ease;
+}
+.timeline-item-3d:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+.timeline-time { font-weight: bold; color: var(--gold-dark); font-size: 0.95rem; }
+
+/* =========================================================
+   MAP & LOCATION 3D
+   ========================================================= */
+.map-box-3d {
+  width: 100%; height: 210px;
+  border-radius: 18px;
+  overflow: hidden;
+  margin-top: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+  transform: translateZ(20px);
+}
+.map-box-3d iframe { width: 100%; height: 100%; border: 0; }
+
+/* =========================================================
+   FORM INPUTS & BUTTONS
+   ========================================================= */
+.form-group { margin-bottom: 16px; text-align: right; }
+.form-group label { display: block; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+.form-input, .form-select {
+  width: 100%; padding: 13px 16px; border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.9); background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font-family: var(--font-body); font-size: 0.95rem; color: var(--text-dark); outline: none;
+  transition: all 0.3s ease;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+}
+.form-input:focus, .form-select:focus {
+  border-color: var(--gold-primary);
+  box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.2);
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.counter-control { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 8px; }
+.btn-counter {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.9); background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(8px);
+  color: var(--gold-dark); font-size: 1.3rem; font-weight: bold; cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05); transition: transform 0.2s ease;
+}
+.btn-counter:active { transform: scale(0.9); }
+
+.btn-submit-3d {
+  width: 100%; padding: 15px; border-radius: 30px;
+  background: linear-gradient(135deg, #d4af37 0%, #c5a059 50%, #9a7834 100%);
+  color: #fff; border: none; font-size: 1.05rem; font-weight: bold;
+  cursor: pointer; margin-top: 12px;
+  box-shadow: 0 8px 20px rgba(197, 160, 89, 0.3);
+  transition: all 0.3s ease;
+}
+.btn-submit-3d:hover {
+  box-shadow: 0 12px 28px rgba(197, 160, 89, 0.45);
+  opacity: 0.95;
+}
+
+.wishes-list {
+  max-height: 240px; overflow-y: auto; margin-top: 18px;
+  display: flex; flex-direction: column; gap: 12px; text-align: right;
+  padding-left: 5px;
+}
+.wish-item-3d {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 12px 16px; border-radius: 14px;
+  border-right: 3px solid var(--gold-primary);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+  animation: slideInWish 0.5s ease forwards;
+}
+@keyframes slideInWish {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   AUDIO PLAYER WIDGET
+   ========================================================= */
+.audio-player-fixed {
+  position: fixed; bottom: 22px; left: 22px; z-index: 100;
+  background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  border: 1.5px solid rgba(255, 255, 255, 0.95); border-radius: 50px;
+  padding: 8px 20px; display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease;
+}
+.audio-player-fixed:hover { transform: scale(1.05); }
+
+.audio-btn {
+  background: none; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; color: var(--gold-dark);
+}
+
+/* 3D Equalizer animation bars */
+.equalizer-bars {
+  display: flex; align-items: flex-end; gap: 3px; height: 16px;
+}
+.eq-bar {
+  width: 3px; background: var(--gold-primary); border-radius: 2px;
+  animation: eqBounce 1s infinite ease-in-out alternate;
+}
+.eq-bar:nth-child(1) { height: 12px; animation-delay: 0.1s; }
+.eq-bar:nth-child(2) { height: 16px; animation-delay: 0.3s; }
+.eq-bar:nth-child(3) { height: 8px;  animation-delay: 0.2s; }
+.paused .eq-bar { animation-play-state: paused; height: 4px; }
+@keyframes eqBounce {
+  0% { height: 4px; }
+  100% { height: 16px; }
+}
+
+/* Modal Zoom */
+.modal-zoom {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+  padding: 20px; perspective: 1000px;
+}
+.modal-zoom.active { opacity: 1; pointer-events: auto; }
+.modal-zoom-card {
+  background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  padding: 45px 30px; border-radius: 28px;
+  max-width: 420px; width: 100%; border: 2px solid rgba(255, 255, 255, 0.95);
+  text-align: center; position: relative;
+  box-shadow: 0 30px 70px rgba(0,0,0,0.25);
+  transform: scale(0.8) rotateX(15deg); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal-zoom.active .modal-zoom-card { transform: scale(1) rotateX(0deg); }
+.close-modal-btn {
+  position: absolute; top: 18px; left: 18px;
+  background: none; border: none; font-size: 1.8rem; cursor: pointer; color: var(--text-muted);
+}
+</style>
+</head>
+<body class="locked">
+
+<!-- 3D WebGL Canvas -->
+<canvas id="canvas-3d"></canvas>
+
+<!-- 2D Fallback Background -->
+<div class="bg-rose-pattern"></div>
+
+<!-- 3D Glass Corner Ornaments -->
+<svg class="corner-ornament corner-top-left" viewBox="0 0 100 100" fill="none"><path d="M0 0 V100 C0 44.77 44.77 0 100 0 Z" fill="#c5a059"/></svg>
+<svg class="corner-ornament corner-top-right" viewBox="0 0 100 100" fill="none"><path d="M0 0 V100 C0 44.77 44.77 0 100 0 Z" fill="#c5a059"/></svg>
+<svg class="corner-ornament corner-bottom-left" viewBox="0 0 100 100" fill="none"><path d="M0 0 V100 C0 44.77 44.77 0 100 0 Z" fill="#c5a059"/></svg>
+<svg class="corner-ornament corner-bottom-right" viewBox="0 0 100 100" fill="none"><path d="M0 0 V100 C0 44.77 44.77 0 100 0 Z" fill="#c5a059"/></svg>
+
+<!-- Firebase SDKs -->
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyCY7tYponyhz8jrlc_pbAz5zeYMZRPGnmY",
+    authDomain: "hussein-rima-wedding-2026.firebaseapp.com",
+    databaseURL: "https://hussein-rima-wedding-2026-default-rtdb.firebaseio.com",
+    projectId: "hussein-rima-wedding-2026",
+    storageBucket: "hussein-rima-wedding-2026.firebasestorage.app",
+    messagingSenderId: "111972660273",
+    appId: "1:111972660273:web:ddeabbb1ce8fc839bdd110",
+    measurementId: "G-99X5FTVG0W"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
+
+<!-- Audio Track Engine -->
+<video id="bg-video" loop playsinline>
+  <source src="wedding_bg.mp4" type="video/mp4">
+</video>
+
+<!-- =========================================================
+     3D UNLOCK ENVELOPE SCREEN
+     ========================================================= -->
+<div id="unlock-screen">
+  <div class="env-3d-scene" id="envScene">
+    
+    <!-- Real 3D Envelope -->
+    <div class="envelope-3d">
+      
+      <!-- 1. Envelope Back Base -->
+      <div class="env-back"></div>
+      
+      <!-- 2. Inner Letter Card (slides up out of pocket when opened) -->
+      <div class="env-letter-3d">
+        <svg width="100" height="20" viewBox="0 0 120 24" fill="none">
+          <path d="M0 12 C30 12 40 4 60 12 C80 20 90 12 120 12" stroke="#c5a059" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="60" cy="12" r="3.5" fill="#c5a059"/>
+        </svg>
+        <p style="color: var(--gold-dark); font-size: 0.85rem; letter-spacing: 2px; margin-top: 10px; font-weight: bold;">دعوة زفاف رسمية</p>
+        <div class="env-names-preview">حسين & ريما</div>
+        <p style="color: var(--text-muted); font-size: 0.9rem; font-weight: 600;">الخميس، 27 أغسطس 2026</p>
+        <p style="color: var(--gold-dark); font-size: 0.85rem; margin-top: 15px; font-style: italic;">"يشرفنا حضوركم ومشاركتنا أجمل اللحظات"</p>
+      </div>
+
+      <!-- 3. Envelope Front Pocket (Lower Cover) -->
+      <div class="env-front-pocket">
+        <div style="text-align: center; padding-top: 55px;">
+          <p style="color: var(--gold-dark); font-size: 0.85rem; letter-spacing: 2.5px; font-weight: bold; margin-bottom: 4px;">دعوة زفاف</p>
+          <h2 style="font-family: var(--font-title); font-size: 2.3rem; color: var(--text-dark); margin-bottom: 4px;">حسين & ريما</h2>
+          <p style="font-size: 0.85rem; color: var(--gold-dark); font-weight: 600;">27 . 08 . 2026</p>
+        </div>
+        <div style="text-align: center; position: absolute; bottom: 18px; width: 100%;">
+          <p style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600;">اضغط على الختم الشمعي لفتح الدعوة ✨</p>
+        </div>
+      </div>
+      
+      <!-- 4. Envelope Top Flap (Triangular Top) -->
+      <div class="env-flap-3d"></div>
+
+      <!-- 5. 3D Wax Seal Floating Button -->
+      <div class="wax-seal-container">
+        <div class="wax-seal-3d" id="unlockBtn">
+          <div class="wax-seal-inner-3d">
+            <span>ح & ر</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- =========================================================
+     FLOATING AUDIO PLAYER WIDGET
+     ========================================================= -->
+<div class="audio-player-fixed">
+  <button class="audio-btn" id="audioToggle">
+    <svg id="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="#9a7834"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+    <svg id="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="#9a7834" style="display:none;"><path d="M8 5v14l11-7z"/></svg>
+  </button>
+  <div class="equalizer-bars" id="eqBars">
+    <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+  </div>
+  <span style="font-size: 0.85rem; color: var(--text-dark); font-weight: 700;">الموسيقى</span>
+</div>
+
+<!-- =========================================================
+     MAIN SITE CONTENT (WITH 3D TILT CARDS)
+     ========================================================= -->
+<div id="main-site">
+  <div class="container">
+
+    <!-- HERO CARD 3D -->
+    <section class="card-3d">
+      <div class="card-glare"></div>
+      <div class="layer-3d">
+        <div class="hero-subtitle">يَوْمُ الزِّفَافِ المَبَارَك</div>
+        <h1 class="hero-title">حسين & ريما</h1>
+        <!-- HTML5 Interactive Silver Scratch Card (كشط اللون السكني) -->
+        <div class="scratch-card-wrapper">
+          <div class="scratch-under-content">
+            <div class="revealed-date">الخميس، 27 أغسطس 2026</div>
+            <div class="revealed-time">⏰ الساعة 6:00 مساءً</div>
+          </div>
+          <canvas id="scratchCanvas"></canvas>
+        </div>
+        <p class="quran-verse">
+          "وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً"
+        </p>
+      </div>
+    </section>
+
+    <!-- FOLDABLE CARD 3D -->
+    <div class="card-3d">
+      <div class="card-glare"></div>
+      <div class="layer-3d">
+        <div class="card-title-3d">بطاقة الدعوة الرسمية</div>
+        
+        <div class="foldable-card-container">
+          <div class="foldable-card-3d" id="paperCard" onclick="toggleFoldCard()">
+            <div class="card-inside-3d">
+              <p style="color: var(--gold-dark); font-size: 0.8rem; letter-spacing: 1.5px; font-weight: bold;">دعوة خاصـة</p>
+              <h3 style="font-family: var(--font-title); font-size: 1.9rem; color: var(--text-dark); margin: 6px 0;">حسين & ريما</h3>
+              <p style="font-size: 0.88rem; color: var(--text-muted); margin: 6px 0;">يشرفنا حضوركم لتبادل الفرحة معنا</p>
+              <span style="font-weight: bold; color: var(--gold-dark); font-size: 0.95rem;">27 . 08 . 2026</span>
+            </div>
+            <div class="card-cover-3d">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#9a7834" stroke-width="1.6" style="margin-bottom: 8px;">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <p style="font-family: var(--font-title); font-size: 1.35rem; color: var(--gold-dark); font-weight: bold;">انقر لفتح البطاقة</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <button class="btn-card-action" onclick="toggleFoldCard()">فتح / طي البطاقة</button>
+          <button class="btn-card-action" onclick="openZoomModal()">تكبير البطاقة</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COUNTDOWN 3D -->
+    <div class="card-3d">
+      <div class="card-glare"></div>
+      <div class="layer-3d">
+        <div class="card-title-3d">العد التنازلي للزفاف</div>
+        <div class="countdown-grid">
+          <div class="count-cell-3d"><div class="count-num" id="d-days">00</div><div class="count-label">أيام</div></div>
+          <div class="count-cell-3d"><div class="count-num" id="d-hours">00</div><div class="count-label">ساعات</div></div>
+          <div class="count-cell-3d"><div class="count-num" id="d-mins">00</div><div class="count-label">دقائق</div></div>
+          <div class="count-cell-3d"><div class="count-num" id="d-secs">00</div><div class="count-label">ثواني</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRAM 3D -->
+    <div class="card-3d">
+      <div class="card-glare"></div>
+      <div class="layer-3d">
+        <div class="card-title-3d">برنامج الحفل</div>
+        <div class="timeline">
+          <div class="timeline-item-3d"><span>استقبال الضيوف الكرام</span><span class="timeline-time">5:00 PM</span></div>
+          <div class="timeline-item-3d"><span>حفل عقد القران المبارك</span><span class="timeline-time">6:00 PM</span></div>
+          <div class="timeline-item-3d"><span>ساعة المشروبات والضيافة</span><span class="timeline-time">7:00 PM</span></div>
+          <div class="timeline-item-3d"><span>حفل العشاء الفاخر</span><span class="timeline-time">8:00 PM</span></div>
+          <div class="timeline-item-3d"><span>حفل الرقص والموسيقى</span><span class="timeline-time">9:00 PM</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOCATION 3D -->
+    <div class="card-3d">
+      <div class="card-glare"></div>
+      <div class="layer-3d">
+        <div class="card-title-3d">موقع الحفل</div>
+        <p style="font-size: 1.05rem; font-weight: bold; color: var(--text-dark);">قاعة الاحتفالات الكبرى</p>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">عمان - الأردن</p>
+        <div class="map-box-3d">
+          <iframe src="https://maps.google.com/maps?q=Amman&t=&z=13&ie=UTF8&iwloc=&output=embed"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE VISITOR COUNTER CARD — PREMIUM -->
+    <div class="card-3d">
+      <div class="card-glare"></div>
+      <div class="layer-3d">
+        <div class="card-title-3d">عداد الحضور الحي 🎊</div>
+
+        <div class="attendance-card-inner">
+
+          <!-- YES PANEL -->
+          <div class="attendance-panel yes-panel">
+            <div class="panel-ring-wrap">
+              <svg class="panel-ring-svg" viewBox="0 0 100 100">
+                <defs>
+                  <linearGradient id="gYes" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#52d68a"/>
+                    <stop offset="100%" stop-color="#1a6e41"/>
+                  </linearGradient>
+                </defs>
+                <circle class="panel-ring-bg" cx="50" cy="50" r="45" stroke="rgba(39,164,98,0.12)"/>
+                <circle class="panel-ring-fill" id="ringYes" cx="50" cy="50" r="45" stroke="url(#gYes)"/>
+              </svg>
+              <div class="panel-ring-inner">
+                <div class="panel-emoji">✅</div>
+                <div class="panel-big-num" id="totalGuestsNum" style="color:#1a6e41;">0</div>
+                <div class="panel-num-label" style="color:#1a6e41;">ضيف</div>
+              </div>
+            </div>
+            <div class="panel-info">
+              <div class="panel-title">سيحضرون 🎉</div>
+              <div class="panel-subtitle">إجمالي عدد الضيوف المؤكدين</div>
+              <div class="panel-group-badge">
+                <span class="panel-group-num" id="confirmedCount">0</span>
+                <span>مجموعة قالت رح تجي</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- DIVIDER -->
+          <div class="attendance-divider">
+            <div class="attendance-divider-icon">⸻ نتائج RSVP ⸻</div>
+          </div>
+
+          <!-- NO PANEL -->
+          <div class="attendance-panel no-panel">
+            <div class="panel-ring-wrap">
+              <svg class="panel-ring-svg" viewBox="0 0 100 100">
+                <defs>
+                  <linearGradient id="gNo" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#e05c4a"/>
+                    <stop offset="100%" stop-color="#701925"/>
+                  </linearGradient>
+                </defs>
+                <circle class="panel-ring-bg" cx="50" cy="50" r="45" stroke="rgba(192,57,43,0.12)"/>
+                <circle class="panel-ring-fill" id="ringNo" cx="50" cy="50" r="45" stroke="url(#gNo)"/>
+              </svg>
+              <div class="panel-ring-inner">
+                <div class="panel-emoji">❌</div>
+                <div class="panel-big-num" id="declinedGuestsNum" style="color:#701925;">0</div>
+                <div class="panel-num-label" style="color:#701925;">مجموعة</div>
+              </div>
+            </div>
+            <div class="panel-info">
+              <div class="panel-title">اعتذروا 🙏</div>
+              <div class="panel-subtitle">مجموع المجموعات المعتذرة</div>
+              <div class="panel-group-badge">
+                <span class="panel-group-num" id="declinedCount">0</span>
+                <span>مجموعة اعتذرت</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Live badge -->
+        <div class="visitors-live-dot" style="margin-top:16px; justify-content:center;">
+          <span class="live-pulse"></span>
+          يتحدث لايف مع جميع الضيوف
+        </div>
+      </div>
+    </div>
+
+
+    <!-- RSVP 3D -->
+    <div class="card-3d">
+      <div class="card-glare"></div>
+      <div class="layer-3d">
+        <div class="card-title-3d">تأكيد الحضور (RSVP)</div>
+        <form id="rsvpForm">
+          <div class="form-group">
+            <label>الاسم الكامل</label>
+            <input type="text" id="guestName" class="form-input" required placeholder="أدخل اسمك الكريم">
+          </div>
+          <div class="form-group">
+            <label>هل ستجيب الدعوة؟</label>
+            <select id="attendanceStatus" class="form-select">
+              <option value="yes">بكل سرور، سأحضر</option>
+              <option value="no">أعتذر عن الحضور</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>عدد المرافقين</label>
+            <div class="counter-control">
+              <button type="button" class="btn-counter" id="btnMinus">-</button>
+              <span id="guestsCountVal" style="font-weight: bold; font-size: 1.2rem;">1</span>
+              <button type="button" class="btn-counter" id="btnPlus">+</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-submit-3d" id="submitRsvp">إرسال تأكيد الحضور ✦</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- GUESTBOOK 3D -->
+    <div class="card-3d">
+      <div class="card-glare"></div>
+      <div class="layer-3d">
+        <div class="card-title-3d">دفتر تهاني العروسين</div>
+        <form id="wishForm">
+          <div class="form-group">
+            <input type="text" id="wishName" class="form-input" placeholder="اسمك الكريم" required>
+          </div>
+          <div class="form-group">
+            <textarea id="wishText" class="form-input" rows="3" placeholder="اكتب أمنياتك وتهنئتك للعروسين..." required></textarea>
+          </div>
+          <button type="submit" class="btn-submit-3d" style="background: linear-gradient(135deg, #2a221b, #4a3d31);">إضافة التهنئة ✨</button>
+        </form>
+        <div class="wishes-list" id="wishesContainer">
+          <div class="wish-item-3d">
+            <div style="font-size: 0.9rem; font-weight: bold; color: var(--gold-dark);">أحمد خالد</div>
+            <div style="font-size: 0.92rem; color: var(--text-dark); margin-top: 4px;">ألف مبروك! بارك الله لكما وبارك عليكما وجمع بينكما في خير.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL ZOOM 3D -->
+<div class="modal-zoom" id="cardModal">
+  <div class="modal-zoom-card">
+    <button class="close-modal-btn" onclick="closeZoomModal()">&times;</button>
+    <div style="margin-bottom: 15px;">
+      <svg width="100" height="22" viewBox="0 0 120 24" fill="none">
+        <path d="M0 12 C30 12 40 4 60 12 C80 20 90 12 120 12" stroke="#c5a059" stroke-width="1.5"/>
+        <circle cx="60" cy="12" r="3.5" fill="#c5a059"/>
+      </svg>
+    </div>
+    <p style="color: var(--gold-dark); letter-spacing: 2px; font-size: 0.9rem; font-weight: bold;">دعوة زفاف</p>
+    <h2 style="font-family: var(--font-title); font-size: 2.8rem; margin: 10px 0; color: var(--text-dark);">حسين & ريما</h2>
+    <p style="font-family: var(--font-title); font-size: 1.25rem; color: var(--text-muted); line-height: 1.9;">
+      يسرنا ويسعدنا دعوتكم لحضور حفل زفافنا ومشاركتنا أجمل اللحظات.
+    </p>
+    <div style="margin-top: 25px; border-top: 1.5px solid var(--border-gold); padding-top: 18px; color: var(--gold-dark); font-weight: bold; font-size: 1.1rem;">
+      الخميس، 27 أغسطس 2026
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     JAVASCRIPT: THREE.JS 3D SCENE & INTERACTIONS
+     ========================================================= -->
+<script>
+/* ---------------------------------------------------------
+   1. THREE.JS 3D BACKGROUND (بتلات ورد ثلاثية الأبعاد وغبار ذهبي)
+   --------------------------------------------------------- */
+let scene, camera, renderer, petalsGroup, dustGroup;
+
+function init3DBackground() {
+  const canvas = document.getElementById('canvas-3d');
+  renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  scene = new THREE.Scene();
+
+  camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.z = 30;
+
+  // Lighting
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffe8d6, 1.2);
+  dirLight.position.set(10, 20, 15);
+  scene.add(dirLight);
+
+  const pointLight = new THREE.PointLight(0xc5a059, 1.5, 50);
+  pointLight.position.set(-10, -10, 10);
+  scene.add(pointLight);
+
+  // Create 3D Curved Petal Geometry
+  petalsGroup = new THREE.Group();
+  scene.add(petalsGroup);
+
+  const petalShape = new THREE.Shape();
+  petalShape.moveTo(0, 0);
+  petalShape.bezierCurveTo(0.5, 0.5, 0.8, 1.5, 0, 2.2);
+  petalShape.bezierCurveTo(-0.8, 1.5, -0.5, 0.5, 0, 0);
+
+  const extrudeSettings = { depth: 0.05, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.03, bevelThickness: 0.03 };
+  const petalGeometry = new THREE.ExtrudeGeometry(petalShape, extrudeSettings);
+  petalGeometry.center();
+
+  // Pinkish Rose Material
+  const petalMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe88d9e,
+    roughness: 0.4,
+    metalness: 0.1,
+    side: THREE.DoubleSide
+  });
+
+  for (let i = 0; i < 45; i++) {
+    const mesh = new THREE.Mesh(petalGeometry, petalMaterial);
+    mesh.position.set(
+      (Math.random() - 0.5) * 40,
+      (Math.random() - 0.5) * 40,
+      (Math.random() - 0.5) * 20
+    );
+    const scale = Math.random() * 0.4 + 0.4;
+    mesh.scale.set(scale, scale, scale);
+    mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+    mesh.userData = {
+      rotX: (Math.random() - 0.5) * 0.015,
+      rotY: (Math.random() - 0.5) * 0.015,
+      speedY: Math.random() * 0.03 + 0.01,
+      speedX: (Math.random() - 0.5) * 0.01
+    };
+    petalsGroup.add(mesh);
+  }
+
+  // Golden Dust Particles
+  const dustCount = 80;
+  const dustGeo = new THREE.BufferGeometry();
+  const dustPos = new Float32Array(dustCount * 3);
+
+  for (let i = 0; i < dustCount * 3; i += 3) {
+    dustPos[i] = (Math.random() - 0.5) * 50;
+    dustPos[i + 1] = (Math.random() - 0.5) * 50;
+    dustPos[i + 2] = (Math.random() - 0.5) * 30;
+  }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+
+  const dustMat = new THREE.PointsMaterial({
+    color: 0xd4af37,
+    size: 0.25,
+    transparent: true,
+    opacity: 0.7
+  });
+
+  dustGroup = new THREE.Points(dustGeo, dustMat);
+  scene.add(dustGroup);
+
+  window.addEventListener('resize', onWindowResize);
+  animate3D();
+}
+
+function onWindowResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function animate3D() {
+  requestAnimationFrame(animate3D);
+
+  petalsGroup.children.forEach(petal => {
+    petal.rotation.x += petal.userData.rotX;
+    petal.rotation.y += petal.userData.rotY;
+    petal.position.y -= petal.userData.speedY;
+    petal.position.x += petal.userData.speedX;
+
+    if (petal.position.y < -20) {
+      petal.position.y = 20;
+      petal.position.x = (Math.random() - 0.5) * 40;
+    }
+  });
+
+  if (dustGroup) {
+    dustGroup.rotation.y += 0.001;
+  }
+
+  renderer.render(scene, camera);
+}
+
+// Initialize Three.js WebGL scene
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    init3DBackground();
+  } catch(e) {
+    console.log("3D WebGL fallback active", e);
+  }
+});
+
+/* Cards stay flat & stable without tilt motion */
+
+/* ---------------------------------------------------------
+   3. ENVELOPE OPENING & MUSIC TRIGGER 3D
+   --------------------------------------------------------- */
+const unlockBtn = document.getElementById('unlockBtn');
+const envScene = document.getElementById('envScene');
+const unlockScreen = document.getElementById('unlock-screen');
+const mainSite = document.getElementById('main-site');
+const bgVideo = document.getElementById('bg-video');
+const audioToggle = document.getElementById('audioToggle');
+const eqBars = document.getElementById('eqBars');
+const iconPause = document.getElementById('icon-pause');
+const iconPlay = document.getElementById('icon-play');
+
+unlockBtn.addEventListener('click', () => {
+  envScene.classList.add('opening');
+  
+  // Confetti explosion
+  if (typeof confetti === 'function') {
+    confetti({
+      particleCount: 80,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ['#c5a059', '#e88d9e', '#ffffff']
+    });
+  }
+
+  // Play audio track
+  bgVideo.play().catch(e => console.log("Video audio play error:", e));
+
+  setTimeout(() => {
+    unlockScreen.classList.add('opened');
+    document.body.classList.remove('locked');
+    setTimeout(() => {
+      mainSite.classList.add('active');
+      initSilverScratchCard();
+    }, 300);
+  }, 1400);
+});
+
+audioToggle.addEventListener('click', () => {
+  if (bgVideo.paused) {
+    bgVideo.play();
+    iconPause.style.display = "block";
+    iconPlay.style.display = "none";
+    eqBars.classList.remove('paused');
+  } else {
+    bgVideo.pause();
+    iconPause.style.display = "none";
+    iconPlay.style.display = "block";
+    eqBars.classList.add('paused');
+  }
+});
+
+/* ---------------------------------------------------------
+   4. REAL-TIME HTML5 SILVER SCRATCH CARD (كشط الشريط السكني)
+   --------------------------------------------------------- */
+function initSilverScratchCard() {
+  const canvas = document.getElementById('scratchCanvas');
+  if (!canvas) return;
+
+  const SCRATCH_KEY = 'wedding_scratch_revealed_hussein_rima';
+
+  // ✅ Already scratched before? Skip the foil immediately
+  if (localStorage.getItem(SCRATCH_KEY) === 'yes') {
+    canvas.style.display = 'none';
+    return;
+  }
+
+  const ctx = canvas.getContext('2d');
+  
+  const rect = canvas.getBoundingClientRect();
+  const w = rect.width || 340;
+  const h = rect.height || 100;
+  canvas.width = w * 2;
+  canvas.height = h * 2;
+  ctx.scale(2, 2);
+
+  // Metallic Silver-Grey Foil (لون سكني معدني)
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#c7c7c7');
+  grad.addColorStop(0.35, '#8c8c8c');
+  grad.addColorStop(0.7, '#dcdcdc');
+  grad.addColorStop(1, '#969696');
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Metallic speckles texture
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+  for (let i = 0; i < 200; i++) {
+    ctx.fillRect(Math.random() * w, Math.random() * h, 1.8, 1.8);
+  }
+
+  // Sealing line ribbon
+  ctx.fillStyle = 'rgba(112, 25, 37, 0.85)';
+  ctx.fillRect(0, h / 2 - 13, w, 26);
+
+  // Silver foil prompt text
+  ctx.font = 'bold 14px Tajawal, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('✍️ اشخط الشريط السكني هنا لكشف الموعد', w / 2, h / 2);
+
+  let isScratching = false;
+  let scratchCount = 0;
+  let isRevealed = false;
+
+  function revealNow() {
+    if (isRevealed) return;
+    isRevealed = true;
+    // 💾 Save to localStorage — stays revealed forever
+    localStorage.setItem(SCRATCH_KEY, 'yes');
+    if (typeof confetti === 'function') {
+      confetti({
+        particleCount: 50,
+        spread: 70,
+        origin: { y: 0.45 },
+        colors: ['#c5a059', '#701925', '#ffffff']
+      });
+    }
+    setTimeout(() => {
+      canvas.style.opacity = '0';
+      setTimeout(() => { canvas.style.display = 'none'; }, 600);
+    }, 700);
+  }
+
+  function scratch(x, y) {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(x, y, 22, 0, Math.PI * 2);
+    ctx.fill();
+    scratchCount++;
+    if (scratchCount > 12) revealNow();
+  }
+
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: clientX - r.left, y: clientY - r.top };
+  }
+
+  canvas.addEventListener('mousedown', (e) => { isScratching = true; scratch(...Object.values(getPos(e))); });
+  canvas.addEventListener('mousemove', (e) => { if (!isScratching) return; scratch(...Object.values(getPos(e))); });
+  window.addEventListener('mouseup', () => { isScratching = false; });
+  canvas.addEventListener('touchstart', (e) => { isScratching = true; scratch(...Object.values(getPos(e))); }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => { if (!isScratching) return; scratch(...Object.values(getPos(e))); }, { passive: true });
+  canvas.addEventListener('touchend', () => { isScratching = false; });
+}
+
+function toggleFoldCard() {
+  document.getElementById('paperCard').classList.toggle('open');
+}
+
+function openZoomModal() {
+  document.getElementById('cardModal').classList.add('active');
+}
+function closeZoomModal() {
+  document.getElementById('cardModal').classList.remove('active');
+}
+
+/* ---------------------------------------------------------
+   5. COUNTDOWN TIMER
+   --------------------------------------------------------- */
+const targetDate = new Date("2026-08-27T18:00:00").getTime();
+setInterval(() => {
+  const now = new Date().getTime();
+  const diff = targetDate - now;
+  if(diff > 0){
+    document.getElementById('d-days').innerText = String(Math.floor(diff / (1000 * 60 * 60 * 24))).padStart(2, '0');
+    document.getElementById('d-hours').innerText = String(Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))).padStart(2, '0');
+    document.getElementById('d-mins').innerText = String(Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))).padStart(2, '0');
+    document.getElementById('d-secs').innerText = String(Math.floor((diff % (1000 * 60)) / 1000)).padStart(2, '0');
+  }
+}, 1000);
+
+/* ---------------------------------------------------------
+   6. GUEST COUNTER & RSVP (WITH CLOUD SYNC)
+   --------------------------------------------------------- */
+let guestCount = 1;
+document.getElementById('btnMinus').addEventListener('click', () => {
+  if(guestCount > 1) { guestCount--; document.getElementById('guestsCountVal').innerText = guestCount; }
+});
+document.getElementById('btnPlus').addEventListener('click', () => {
+  if(guestCount < 10) { guestCount++; document.getElementById('guestsCountVal').innerText = guestCount; }
+});
+
+const RSVP_DB_URL   = 'https://hussein-rima-wedding-2026-default-rtdb.firebaseio.com/rsvps.json';
+
+document.getElementById('rsvpForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitRsvp');
+  const guestName = document.getElementById('guestName').value.trim();
+  const attendanceStatus = document.getElementById('attendanceStatus').value;
+
+  btn.innerText = "تم إرسال تأكيد الحضور بنجاح ✨";
+  btn.style.background = "linear-gradient(135deg, #2e5a27, #1e3d1a)";
+  btn.disabled = true;
+
+  if (typeof confetti === 'function') {
+    confetti({
+      particleCount: 100,
+      spread: 90,
+      origin: { y: 0.7 },
+      colors: ['#c5a059', '#e88d9e', '#d4af37']
+    });
+  }
+
+  // Cloud Sync RSVP — Load existing list, append new entry, re-save
+  try {
+    let rsvpList = [];
+    const getRes = await fetch(RSVP_DB_URL);
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      if (Array.isArray(existing)) rsvpList = existing;
+    }
+    const newRsvp = { name: guestName, status: attendanceStatus, guests: guestCount, date: new Date().toLocaleString('ar-EG') };
+    rsvpList.push(newRsvp);
+    localStorage.setItem('wedding_rsvp_list', JSON.stringify(rsvpList));
+    await fetch(RSVP_DB_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(rsvpList)
+    });
+    renderVisitorCounter(rsvpList);
+  } catch(err) {
+    // Fallback: save locally and update counter from local data
+    const saved = localStorage.getItem('wedding_rsvp_list');
+    let rsvpList = saved ? JSON.parse(saved) : [];
+    rsvpList.push({ name: guestName, status: attendanceStatus, guests: guestCount, date: new Date().toLocaleString('ar-EG') });
+    localStorage.setItem('wedding_rsvp_list', JSON.stringify(rsvpList));
+    renderVisitorCounter(rsvpList);
+  }
+});
+
+/* ---------------------------------------------------------
+   7. GUESTBOOK WISHES (REAL-TIME CLOUD DB FOR ALL VISITORS)
+   --------------------------------------------------------- */
+const CLOUD_DB_URL = 'https://hussein-rima-wedding-2026-default-rtdb.firebaseio.com/wishes.json';
+const STORAGE_KEY = 'wedding_wishes_hussein_rima';
+
+const defaultWishes = [
+  { name: 'أحمد خالد', msg: 'ألف مبروك! بارك الله لكما وبارك عليكما وجمع بينكما في خير.' },
+  { name: 'عائلة العريس', msg: 'مبارك للعروسين الغاليين حسين وريما، دامت دياركم بالأفراح والسرور ✨' }
+];
+
+function escapeHtml(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderWishes(wishes) {
+  const container = document.getElementById('wishesContainer');
+  if(!container) return;
+  container.innerHTML = '';
+  wishes.forEach(w => {
+    const item = document.createElement('div');
+    item.className = 'wish-item-3d';
+    item.innerHTML = `<div style="font-size: 0.9rem; font-weight: bold; color: var(--gold-dark);">${escapeHtml(w.name)}</div><div style="font-size: 0.92rem; color: var(--text-dark); margin-top: 4px;">${escapeHtml(w.msg)}</div>`;
+    container.appendChild(item);
+  });
+}
+
+async function loadWishes() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  let wishes = saved ? JSON.parse(saved) : [...defaultWishes];
+  renderWishes(wishes);
+
+  try {
+    const res = await fetch(CLOUD_DB_URL);
+    if(res.ok) {
+      const cloudData = await res.json();
+      if(Array.isArray(cloudData) && cloudData.length > 0) {
+        wishes = cloudData;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes));
+        renderWishes(wishes);
+      }
+    }
+  } catch(e) {
+    console.log("Cloud sync active");
+  }
+}
+
+document.getElementById('wishForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const nameInput = document.getElementById('wishName');
+  const msgInput = document.getElementById('wishText');
+  const name = nameInput.value.trim();
+  const msg = msgInput.value.trim();
+  if(!name || !msg) return;
+
+  const saved = localStorage.getItem(STORAGE_KEY);
+  let wishes = saved ? JSON.parse(saved) : [...defaultWishes];
+
+  const newWish = { name, msg, date: new Date().toLocaleDateString('ar-EG') };
+  wishes.unshift(newWish);
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes));
+  renderWishes(wishes);
+
+  nameInput.value = '';
+  msgInput.value = '';
+
+  if (typeof confetti === 'function') {
+    confetti({
+      particleCount: 50,
+      spread: 70,
+      origin: { y: 0.8 }
+    });
+  }
+
+  // Push updated wishes list to Cloud DB for global view
+  try {
+    await fetch(CLOUD_DB_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(wishes)
+    });
+  } catch(err) {
+    console.log("Saved locally");
+  }
+});
+
+/* ---------------------------------------------------------
+   8. LIVE VISITOR COUNTER (REAL-TIME SYNC)
+   --------------------------------------------------------- */
+const MAX_GUESTS_EXPECTED = 200; // Adjust this to your max expected guests
+
+function animateNum(el, newVal) {
+  const oldVal = parseInt(el.innerText) || 0;
+  if (oldVal === newVal) return;
+  el.classList.remove('counter-num-animate');
+  void el.offsetWidth; // reflow
+  el.classList.add('counter-num-animate');
+  const duration = 600;
+  const start = performance.now();
+  function step(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    el.innerText = Math.round(oldVal + (newVal - oldVal) * ease);
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function renderVisitorCounter(rsvpList) {
+  if (!Array.isArray(rsvpList)) return;
+
+  // Count independently — no mixing
+  let totalYesGuests = 0; // sum of guests from yes-groups
+  let yesGroups      = 0; // number of groups that said yes
+  let noGroups       = 0; // number of groups that said no
+
+  rsvpList.forEach(r => {
+    if (r.status === 'yes') {
+      totalYesGuests += parseInt(r.guests) || 1;
+      yesGroups++;
+    } else {
+      noGroups++;
+    }
+  });
+
+  /* ---- YES side ---- */
+  const yesNumEl = document.getElementById('totalGuestsNum');
+  const confEl   = document.getElementById('confirmedCount');
+  const ringYes  = document.getElementById('ringYes');
+  if (yesNumEl) animateNum(yesNumEl, totalYesGuests);
+  if (confEl)   animateNum(confEl,   yesGroups);
+  if (ringYes) {
+    // Fill based only on yes guests vs expected capacity
+    const pct = Math.min(totalYesGuests / MAX_GUESTS_EXPECTED, 1);
+    const circ = 2 * Math.PI * 45; // r=45
+    ringYes.style.strokeDasharray  = circ;
+    ringYes.style.strokeDashoffset = circ * (1 - pct);
+  }
+
+  /* ---- NO side — COMPLETELY INDEPENDENT ---- */
+  const noNumEl  = document.getElementById('declinedGuestsNum');
+  const declEl   = document.getElementById('declinedCount');
+  const ringNo   = document.getElementById('ringNo');
+  if (noNumEl) animateNum(noNumEl, noGroups);
+  if (declEl)  animateNum(declEl,  noGroups);
+  if (ringNo) {
+    // Fill based only on no-groups — scale: 0 to 50 groups = full ring
+    const MAX_NO = 50;
+    const pct = Math.min(noGroups / MAX_NO, 1);
+    const circ = 2 * Math.PI * 45;
+    ringNo.style.strokeDasharray  = circ;
+    ringNo.style.strokeDashoffset = circ * (1 - pct);
+  }
+}
+
+async function loadVisitorCounter() {
+  // ⚡ Show cached value IMMEDIATELY — no flash of zero
+  const cached = localStorage.getItem('wedding_rsvp_list');
+  if (cached) {
+    try { renderVisitorCounter(JSON.parse(cached)); } catch(e) {}
+  }
+
+  // 🌐 Then silently update from cloud in background
+  try {
+    const res = await fetch(RSVP_DB_URL);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        localStorage.setItem('wedding_rsvp_list', JSON.stringify(data));
+        renderVisitorCounter(data);
+      }
+    }
+  } catch(e) {}
+}
+
+// Auto-sync comments every 6 seconds live for all visitors
+setInterval(loadWishes, 6000);
+setInterval(loadVisitorCounter, 6000);
+window.addEventListener('DOMContentLoaded', () => {
+  loadWishes();
+  loadVisitorCounter();
+  setTimeout(initSilverScratchCard, 300);
+
+  // DOM initialized
+});
+</script>
+
+</body>
+</html>
